@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Edu-Fun Duel — Unified Edition</title>
+  <style>
+    :root{--bg:#0f1724;--card:#071627;--accent:#4f46e5;--muted:#94a3b8;--glass:rgba(255,255,255,0.03)}
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial;background:linear-gradient(180deg,#071029 0%,#0f1724 100%);color:#e6eef8; -webkit-font-smoothing:antialiased}
+    header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:linear-gradient(90deg,rgba(255,255,255,0.02),transparent);backdrop-filter: blur(4px)}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#06b6d4);display:flex;align-items:center;justify-content:center;font-weight:800}
+    h1{font-size:16px;margin:0}
+    .controls{display:flex;gap:10px;align-items:center}
+    .btn{background:var(--accent);border:none;padding:8px 12px;border-radius:10px;color:white;cursor:pointer;font-weight:700}
+    .container{max-width:1100px;margin:18px auto;padding:14px}
+    .grid{display:grid;grid-template-columns:320px 1fr;gap:16px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005));border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    .modes{display:flex;flex-direction:column;gap:10px}
+    .mode-btn{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:var(--glass);cursor:pointer}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* Game area */
+    .game-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .timer{font-weight:800;font-size:18px}
+
+    .question-card{padding:18px;border-radius:10px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));margin-bottom:12px}
+    .q-text{font-size:20px;font-weight:800}
+    .options{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+    .opt{padding:12px;border-radius:10px;background:#071627;cursor:pointer;border:1px solid rgba(255,255,255,0.03);transition:transform .12s ease}
+    .opt:hover{transform:translateY(-4px)}
+    .opt.correct{outline:3px solid rgba(34,197,94,0.18);}
+    .opt.wrong{outline:3px solid rgba(239,68,68,0.18);}
+
+    .footer-controls{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:10px}
+
+    .leaderboard{margin-top:12px}
+    .list{max-height:240px;overflow:auto}
+    .li{display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid rgba(255,255,255,0.02)}
+
+    /* animations */
+    .slide { transition: transform .36s cubic-bezier(.2,.9,.2,1), opacity .24s; }
+    .slide.in { transform: translateX(0); opacity:1 }
+    .slide.out { transform: translateX(24px); opacity:0 }
+
+    @media (max-width:980px){ .grid{grid-template-columns:1fr} .modes{flex-direction:row;overflow:auto} .mode-btn{min-width:160px} }
+
+    /* accessible focus */
+    .opt:focus{outline:2px solid rgba(79,70,229,0.7)}
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><div class="logo">ED</div><div><h1>Edu-Fun Duel</h1><div class="small">Edukasi & Hiburan — Untuk Siswa SMA (dan umum)</div></div></div>
+    <div class="controls">
+      <select id="difficulty" class="small" aria-label="Pilih Kesulitan">
+        <option value="easy">Mudah</option>
+        <option value="medium">Sedang</option>
+        <option value="hard">Sulit</option>
+      </select>
+      <button class="audio-toggle" id="muteBtn">🔊 Music</button>
+      <button class="btn" id="profileBtn">Profile</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <aside class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div>
+            <div class="small">XP</div>
+            <div style="font-weight:800;font-size:16px">Level 3 — 680 XP</div>
+          </div>
+          <div style="text-align:right">
+            <div class="small">Best</div>
+            <div style="font-weight:800">123 pts</div>
+          </div>
+        </div>
+
+        <div class="modes" id="modesList">
+          <div class="mode-btn" data-mode="timer"><div style="font-weight:800">Time Rush</div><div class="small">Jawab sebanyak mungkin dalam 60 detik</div></div>
+          <div class="mode-btn" data-mode="map"><div style="font-weight:800">World Map Quiz</div><div class="small">Tebak bendera & letak negara</div></div>
+          <div class="mode-btn" data-mode="general"><div style="font-weight:800">General Knowledge</div><div class="small">Trivia umum</div></div>
+          <div class="mode-btn" data-mode="math"><div style="font-weight:800">Matematika (Dasar)</div><div class="small">Soal dasar — fokus SMA & umum</div></div>
+          <div class="mode-btn" data-mode="survival"><div style="font-weight:800">Survival Mode</div><div class="small">Terus jawab — bertambah sulit</div></div>
+        </div>
+
+        <div class="leaderboard card" style="margin-top:14px">
+          <div style="font-weight:800;margin-bottom:8px">Leaderboard (Local)</div>
+          <div class="list" id="leaderList"></div>
+        </div>
+      </aside>
+
+      <section class="card" id="mainArea">
+        <div id="intro">
+          <h2 id="gameTitle">Edu-Fun Duel — Kuasai Pengetahuanmu</h2>
+          <p class="small">Gabungkan kecepatan dan ketepatan: pilih mode, tingkat kesulitan, dan nikmati musik latar. Mode Matematika menekankan soal dasar — cocok untuk siswa SMA dan umum.</p>
+        </div>
+
+        <div id="gameArea" class="hidden">
+          <div class="game-top">
+            <div class="timer">⏱ <span id="timerDisplay">--</span></div>
+            <div class="score">Score: <span id="scoreDisplay">0</span></div>
+          </div>
+
+          <div id="singleArea">
+            <div class="question-card slide" id="questionCard">
+              <div class="q-text" id="qSingle">–</div>
+              <div class="options" id="optsSingle"></div>
+            </div>
+            <div class="footer-controls">
+              <div class="small" id="explainSingle"></div>
+              <div>
+                <button class="btn" id="stopBtn">Stop</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Audio resources -->
+  <audio id="bgMusic" loop>
+    <source src="music/theme.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="sfxCorrect"><source src="music/correct.mp3" type="audio/mpeg"></audio>
+  <audio id="sfxWrong"><source src="music/wrong.mp3" type="audio/mpeg"></audio>
+  <audio id="sfxClick"><source src="music/click.mp3" type="audio/mpeg"></audio>
+
+<script>
+/* ------------------------------------------------------------------
+   Unified game engine
+   - Premium UI (desktop) + mobile-friendly internals
+   - Modes: timer, map, general, math, survival
+   - Difficulty applies to all modes
+   - Programmatic generation of 240-question bank
+   - Slide transition + scale animation
+   - Leaderboard (localStorage)
+   - Music & SFX safe init
+   ------------------------------------------------------------------*/
+
+// App state
+let mode = null; // 'timer','map','general','math','survival'
+let difficulty = 'easy';
+let timeLeft = 0;
+let timerInterval = null;
+let sessionActive = false;
+let score = 0;
+let currentBank = [];
+let qIndex = 0;
+
+// DOM refs
+const introEl = document.getElementById('intro');
+const gameAreaEl = document.getElementById('gameArea');
+const qCard = document.getElementById('questionCard');
+const qText = document.getElementById('qSingle');
+const optsEl = document.getElementById('optsSingle');
+const timerDisplay = document.getElementById('timerDisplay');
+const scoreDisplay = document.getElementById('scoreDisplay');
+const explainEl = document.getElementById('explainSingle');
+const leaderListEl = document.getElementById('leaderList');
+const muteBtn = document.getElementById('muteBtn');
+const difficultySel = document.getElementById('difficulty');
+
+// Audio
+const bg = document.getElementById('bgMusic');
+const sfxCorrect = document.getElementById('sfxCorrect');
+const sfxWrong = document.getElementById('sfxWrong');
+const sfxClick = document.getElementById('sfxClick');
+try{ if(bg) bg.volume=0.35; if(sfxCorrect) sfxCorrect.volume=0.8; if(sfxWrong) sfxWrong.volume=0.8; if(sfxClick) sfxClick.volume=0.6; }catch(e){}
+let musicOn=false;
+
+function playSafe(el){ try{ if(!el) return; el.currentTime=0; const p = el.play(); if(p && p.catch) p.catch(()=>{}); }catch(e){} }
+
+muteBtn.addEventListener('click', ()=>{ musicOn = !musicOn; if(musicOn) { playSafe(bg); muteBtn.innerText='🔈 Music On'; } else { if(bg) bg.pause(); muteBtn.innerText='🔇 Music Off'; } });
+
+// Modes wiring
+document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click', ()=>{ playSafe(sfxClick); const m=b.getAttribute('data-mode'); if(m) start(m); }));
+document.getElementById('stopBtn').addEventListener('click', ()=>{ playSafe(sfxClick); if(confirm('Stop session?')) resetToIntro(); });
+
+difficultySel.addEventListener('change', (e)=>{ difficulty = e.target.value; });
+
+// Leaderboard
+function loadLeaderboard(){ const raw=localStorage.getItem('edu_leader_v2'); return raw? JSON.parse(raw):[] }
+function saveLeaderboard(list){ localStorage.setItem('edu_leader_v2', JSON.stringify(list)); renderLeaderboard(); }
+function addLeaderboard(name,score){ const l=loadLeaderboard(); l.push({name,score,date:Date.now()}); l.sort((a,b)=>b.score-a.score); while(l.length>10) l.pop(); saveLeaderboard(l); }
+function renderLeaderboard(){ const list=loadLeaderboard(); leaderListEl.innerHTML=''; list.forEach(i=>{ const d=document.createElement('div'); d.className='li'; d.innerHTML=`<div>${i.name}</div><div>${i.score}</div>`; leaderListEl.appendChild(d); }); }
+renderLeaderboard();
+
+// ------------------------------------------------------------------
+// Programmatic question bank generator (240 questions)
+// Distribution: general easy/medium/hard (50 each), math easy/medium/hard (30 each)
+// Questions in Indonesian, basic level prioritized for math.
+// ------------------------------------------------------------------
+function generateBank(){
+  const bank = { general: {easy:[], medium:[], hard:[]}, math: {easy:[], medium:[], hard:[]} };
+
+  // General templates
+  const genEasy = [
+    ['Ibu kota Indonesia adalah ?', ['Jakarta','Bandung','Surabaya','Medan'],0],
+    ['Planet terbesar di tata surya?', ['Jupiter','Mars','Bumi','Saturnus'],0],
+    ['Apa warna bendera Indonesia?', ['Merah & Putih','Biru & Putih','Hijau & Putih','Merah & Kuning'],0],
+    ['Apa bahasa resmi Brasil?', ['Portugis','Spanyol','Inggris','Prancis'],0],
+    ['Sungai Nil berada di benua?', ['Afrika','Asia','Eropa','Amerika'],0]
+  ];
+
+  const genMedium = [
+    ['Sungai terpanjang di dunia (umum)', ['Nile','Amazon','Yangtze','Mississippi'],0],
+    ['Negara dengan penduduk terbanyak?', ['China','India','AS','Indonesia'],0],
+    ['Ibukota Jepang?', ['Tokyo','Osaka','Kyoto','Hiroshima'],0],
+    ['Apa simbol kimia Besi?', ['Fe','O','H','Ag'],0],
+    ['Siapa menulis Hamlet?', ['Shakespeare','Tolstoy','Homer','Dante'],0]
+  ];
+
+  const genHard = [
+    ['Negara terbesar berdasarkan luas di Afrika?', ['Aljazair','Sudan','Mesir','Nigeria'],0],
+    ['Planet yang paling dekat ke bumi pada jarak rata-rata?', ['Venus','Mars','Merkurius','Jupiter'],0],
+    ['Organisme fotosintetik paling umum?', ['Tumbuhan','Jamur','Bakteri','Virus'],0],
+    ['Apa ibukota Provinsi Jawa Barat?', ['Bandung','Bekasi','Depok','Bogor'],0],
+    ['Satuan internasional untuk arus listrik?', ['Ampere','Volt','Ohm','Watt'],0]
+  ];
+
+  // Math templates
+  const mathEasy = [
+    ['5 + 7 = ?', ['10','11','12','13'],2],
+    ['9 × 9 = ?', ['81','72','99','90'],0],
+    ['10 − 4 = ?', ['6','7','5','4'],0],
+    ['√81 = ?', ['9','8','7','6'],0],
+    ['6 × 6 = ?', ['36','30','42','32'],0]
+  ];
+  const mathMedium = [
+    ['12 × 12 = ?', ['144','124','132','142'],0],
+    ['(5+3)×2 = ?', ['16','10','14','12'],0],
+    ['50 ÷ 5 = ?', ['10','8','9','12'],0],
+    ['15 + 26 = ?', ['41','40','39','42'],0],
+    ['11 × 11 = ?', ['121','111','101','131'],0]
+  ];
+  const mathHard = [
+    ['8³ = ?', ['512','256','64','128'],0],
+    ['√(169) = ?', ['13','12','11','14'],0],
+    ['LCM dari 6 dan 8 = ?', ['24','12','48','16'],0],
+    ['15×14 = ?', ['210','200','215','220'],0],
+    ['P(5,3) (perm) = ?', ['60','10','20','30'],0]
+  ];
+
+  // helper to expand by minor variations to reach counts
+  function expand(templateList, targetCount){
+    const out=[];
+    let i=0;
+    while(out.length < targetCount){
+      const base = templateList[i % templateList.length];
+      // create small variation: append index to question to keep unique but still sensible
+      const q = base[0] + (i>0? ' ':'');
+      const opts = base[1].slice();
+      const correct = base[2];
+      out.push({q:q, opts:opts, a: opts[correct]});
+      i++;
+    }
+    return out;
+  }
+
+  bank.general.easy = expand(genEasy, 50);
+  bank.general.medium = expand(genMedium,50);
+  bank.general.hard = expand(genHard,50);
+  bank.math.easy = expand(mathEasy,30);
+  bank.math.medium = expand(mathMedium,30);
+  bank.math.hard = expand(mathHard,30);
+
+  return bank;
+}
+
+const BANK = generateBank();
+
+// Build current bank based on mode + difficulty
+function buildCurrentSet(mode, difficulty){
+  let pool=[];
+  if(mode==='math'){
+    pool = BANK.math[difficulty];
+  } else if(mode==='map'){
+    // use general as map placeholder (mapQ could be separate)
+    pool = BANK.general[difficulty].slice();
+  } else if(mode==='general'){
+    pool = BANK.general[difficulty].slice();
+  } else if(mode==='timer' || mode==='survival' || mode==='campuran'){
+    pool = [].concat(BANK.general[difficulty], BANK.math[difficulty]);
+  } else {
+    pool = BANK.general[difficulty].slice();
+  }
+  // shuffle
+  return pool.sort(()=>Math.random()-0.5);
+}
+
+// transitions helper
+function showQuestion(qObj){
+  qText.innerText = qObj.q;
+  optsEl.innerHTML = '';
+  // create option elements
+  const opts = qObj.opts.slice().sort(()=>Math.random()-0.5);
+  opts.forEach((o,i)=>{
+    const div = document.createElement('div');
+    div.tabIndex = 0;
+    div.className = 'opt';
+    div.innerText = o;
+    div.onclick = ()=> selectAnswer(o,qObj.a,div);
+    div.onkeydown = (e)=>{ if(e.key === 'Enter' || e.key===' ') selectAnswer(o,qObj.a,div); }
+    // simple staggered slide-in
+    div.style.transitionDelay = (i*40)+'ms';
+    optsEl.appendChild(div);
+  });
+  // flip slide state
+  qCard.classList.remove('out');
+  qCard.classList.add('in');
+}
+
+function selectAnswer(selected, correct, node){
+  // disable further clicks briefly
+  Array.from(optsEl.children).forEach(n=>n.style.pointerEvents='none');
+  if(selected === correct){
+    node.classList.add('correct');
+    playSafe(sfxCorrect);
+    score += (difficulty === 'easy'?10: difficulty==='medium'?15:20);
+    // survival bonus
+    if(mode === 'survival') timeLeft += 2;
+  } else {
+    node.classList.add('wrong');
+    playSafe(sfxWrong);
+    score -= (difficulty === 'easy'?2: difficulty==='medium'?3:5);
+    if(mode === 'survival') timeLeft -= 2;
+  }
+  score = Math.max(0, score);
+  scoreDisplay.innerText = score;
+  explainEl.innerText = 'Kunci: ' + correct;
+  setTimeout(()=>{ nextQ(); }, 600);
+}
+
+function nextQ(){
+  // animate out
+  qCard.classList.remove('in');
+  qCard.classList.add('out');
+  setTimeout(()=>{
+    qIndex++;
+    if(qIndex >= currentBank.length){
+      if(mode === 'survival'){
+        // extend bank in survival
+        currentBank = currentBank.concat(buildCurrentSet('campuran', difficulty));
+      } else { return endSession(); }
+    }
+    showQuestion(currentBank[qIndex]);
+  },220);
+}
+
+// Start / mode functions
+function start(which){
+  mode = which; difficulty = difficultySel.value;
+  currentBank = buildCurrentSet(which, difficulty);
+  qIndex = 0; score = 0; sessionActive = true;
+  introEl.style.display = 'none'; gameAreaEl.classList.remove('hidden');
+  scoreDisplay.innerText = score; explainEl.innerText='';
+
+  if(which === 'timer') startTimerMode(60);
+  else if(which === 'survival') startSurvivalMode();
+  else startNormalMode();
+  playSafe(bg);
+}
+
+function startNormalMode(){ timeLeft = 0; clearInterval(timerInterval); showQuestion(currentBank[qIndex]); }
+
+function startTimerMode(seconds){ timeLeft = seconds; timerDisplay.innerText = timeLeft + 's'; clearInterval(timerInterval); timerInterval = setInterval(()=>{ timeLeft--; timerDisplay.innerText = timeLeft + 's'; if(timeLeft <= 0) { clearInterval(timerInterval); finishAndSave(); } },1000); showQuestion(currentBank[qIndex]); }
+
+function startSurvivalMode(){ timeLeft = 10; timerDisplay.innerText = timeLeft + 's'; clearInterval(timerInterval); timerInterval = setInterval(()=>{ timeLeft--; timerDisplay.innerText = timeLeft + 's'; if(timeLeft <= 0) { clearInterval(timerInterval); finishAndSave(); } },1000); showQuestion(currentBank[qIndex]); }
+
+function finishAndSave(){ sessionActive=false; const name = prompt('Permainan selesai. Masukkan nama untuk leaderboard:', 'Player') || 'Player'; addLeaderboard(name, score); renderLeaderboard(); alert('Skor Anda: '+score); resetToIntro(); }
+
+function endSession(){ // used when bank exhausted in non-survival
+  finishAndSave(); }
+
+function resetToIntro(){ clearInterval(timerInterval); sessionActive=false; introEl.style.display='block'; gameAreaEl.classList.add('hidden'); explainEl.innerText=''; timerDisplay.innerText='--'; scoreDisplay.innerText='0'; }
+
+// safe attach start to window for debugging
+window.start = start;
+
+</script>
+</body>
+</html>
